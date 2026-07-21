@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#1B2A4A;
+    --navy-light:#2C4270;
+    --navy-pale:#EEF1F7;
+    --paper:#F7F3E8;
+    --paper-dark:#EDE6D6;
+    --gold:#C9973E;
+    --gold-dark:#A67A2A;
+    --ink:#22201C;
+    --ink-soft:#5B564A;
+    --line:#D8CFB8;
+    --success:#4A7C59;
+    --success-pale:#E4EEE6;
+    --danger:#B33A3A;
+    --danger-pale:#F5E4E2;
+    --grey:#8A8578;
+    --radius:3px;
+    --font-display:'Lora',serif;
+    --font-mono:'IBM Plex Mono',monospace;
+    --font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{min-height:100vh; display:flex; flex-direction:column;}
+  a,button{font-family:inherit;}
+  button{cursor:pointer;}
+  button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid var(--gold-dark); outline-offset:2px;
+  }
+  ::selection{background:var(--gold); color:var(--navy);}
+
+  /* ---------- shared bits ---------- */
+  .topbar{
+    background:var(--navy);
+    color:var(--paper);
+    padding:14px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:3px solid var(--gold);
+  }
+  .topbar .brand{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:19px;
+    letter-spacing:0.02em;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .topbar .brand .seal{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:26px; height:26px; border-radius:50%;
+    border:1.5px solid var(--gold);
+    font-family:var(--font-mono); font-size:11px; font-weight:600;
+    color:var(--gold);
+  }
+  .topbar .meta{font-family:var(--font-mono); font-size:12px; opacity:0.85;}
+
+  .shell{
+    flex:1; width:100%; max-width:880px; margin:0 auto; padding:40px 24px 64px;
+  }
+  .shell.wide{max-width:1080px;}
+
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:32px;
+  }
+  .eyebrow{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--gold-dark); font-weight:600; margin-bottom:10px; display:block;
+  }
+  h1{font-family:var(--font-display); font-size:32px; font-weight:700; margin:0 0 6px; color:var(--navy); line-height:1.2;}
+  h2{font-family:var(--font-display); font-size:22px; font-weight:700; margin:0 0 14px; color:var(--navy);}
+  p.sub{color:var(--ink-soft); font-size:15px; margin:0 0 28px; line-height:1.5;}
+
+  .btn{
+    font-size:14px; font-weight:600; padding:12px 22px; border-radius:var(--radius);
+    border:1.5px solid var(--navy); background:var(--navy); color:var(--paper);
+    transition:transform .08s ease, background .15s ease;
+  }
+  .btn:hover{background:var(--navy-light);}
+  .btn:active{transform:scale(0.98);}
+  .btn.secondary{background:transparent; color:var(--navy); border-color:var(--line);}
+  .btn.secondary:hover{border-color:var(--navy); background:var(--navy-pale);}
+  .btn.gold{background:var(--gold); border-color:var(--gold-dark); color:var(--navy);}
+  .btn.gold:hover{background:var(--gold-dark); color:#fff;}
+  .btn.danger{background:transparent; border-color:var(--danger); color:var(--danger);}
+  .btn.danger:hover{background:var(--danger-pale);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed;}
+  .btn.block{width:100%; text-align:center;}
+
+  label.field-label{display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;}
+  input[type=text], input[type=number], textarea, select{
+    width:100%; padding:11px 13px; font-size:15px; font-family:var(--font-body);
+    border:1.5px solid var(--line); border-radius:var(--radius); background:var(--paper);
+    color:var(--ink);
+  }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus{border-color:var(--navy); outline:none;}
+  .field{margin-bottom:18px;}
+
+  .admin-link{
+    text-align:center; padding:22px; font-size:12px; color:var(--grey);
+    font-family:var(--font-mono);
+  }
+  .admin-link button{background:none; border:none; color:var(--grey); text-decoration:underline; font-size:12px; font-family:var(--font-mono);}
+  .admin-link button:hover{color:var(--navy);}
+
+  /* ---------- landing ---------- */
+  .landing-hero{text-align:center; padding-top:20px;}
+  .landing-hero .mark{
+    width:64px;height:64px;border-radius:50%; border:2px solid var(--gold);
+    display:flex;align-items:center;justify-content:center; margin:0 auto 22px;
+    font-family:var(--font-display); font-weight:700; color:var(--gold-dark); font-size:22px;
+  }
+
+  /* ---------- student setup ---------- */
+  .info-strip{
+    display:flex; gap:0; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; margin-bottom:28px;
+  }
+  .info-strip div{flex:1; padding:14px 16px; border-right:1px solid var(--line);}
+  .info-strip div:last-child{border-right:none;}
+  .info-strip .k{font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--grey); margin-bottom:4px;}
+  .info-strip .v{font-family:var(--font-display); font-weight:700; color:var(--navy); font-size:19px;}
+
+  ul.rules{margin:0 0 28px; padding-left:0; list-style:none;}
+  ul.rules li{
+    padding:9px 0 9px 26px; position:relative; font-size:14px; color:var(--ink-soft); line-height:1.5;
+    border-bottom:1px dashed var(--line);
+  }
+  ul.rules li:before{content:'—'; position:absolute; left:0; color:var(--gold-dark);}
+
+  /* ---------- test screen ---------- */
+  .test-layout{display:flex; gap:24px; align-items:flex-start;}
+  .test-main{flex:1; min-width:0;}
+  .test-side{width:230px; flex-shrink:0;}
+  @media(max-width:820px){ .test-layout{flex-direction:column;} .test-side{width:100%; order:-1;} }
+
+  .timer-box{
+    font-family:var(--font-mono); font-size:22px; font-weight:600; color:var(--navy);
+    background:var(--navy-pale); border:1px solid var(--line); border-radius:var(--radius);
+    padding:8px 16px; letter-spacing:0.03em;
+  }
+  .timer-box.warn{color:var(--danger); background:var(--danger-pale); border-color:var(--danger);}
+
+  .q-card{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:30px;}
+  .q-progress{font-family:var(--font-mono); font-size:12px; color:var(--gold-dark); margin-bottom:10px; letter-spacing:0.05em;}
+  .q-text{font-size:17px; line-height:1.6; margin:0 0 26px; color:var(--ink); font-weight:500;}
+
+  .omr-option{
+    display:flex; align-items:center; gap:14px; padding:12px 14px; margin-bottom:10px;
+    border:1.5px solid var(--line); border-radius:var(--radius); cursor:pointer;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .omr-option:hover{border-color:var(--gold);}
+  .omr-option.selected{border-color:var(--navy); background:var(--navy-pale);}
+  .omr-bubble{
+    width:26px; height:26px; border-radius:50%; border:2px solid var(--ink-soft); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:12px; font-weight:600; color:var(--ink-soft);
+  }
+  .omr-option.selected .omr-bubble{border-color:var(--navy); background:var(--navy); color:#fff;}
+  .omr-text{font-size:15px; color:var(--ink);}
+
+  .test-nav{display:flex; justify-content:space-between; margin-top:24px; gap:10px;}
+
+  .palette-title{font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--grey); margin-bottom:10px;}
+  .palette-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:18px;}
+  .palette-cell{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:12px; font-weight:600; border-radius:var(--radius);
+    border:1.5px solid var(--line); background:#fff; color:var(--ink-soft);
+  }
+  .palette-cell.answered{background:var(--success); border-color:var(--success); color:#fff;}
+  .palette-cell.visited{border-color:var(--gold-dark); color:var(--gold-dark);}
+  .palette-cell.current{outline:2px solid var(--navy); outline-offset:2px;}
+  .legend{font-size:12px; color:var(--ink-soft); display:flex; flex-direction:column; gap:6px; margin-bottom:20px;}
+  .legend span{display:inline-flex; align-items:center; gap:8px;}
+  .legend i{width:12px; height:12px; border-radius:2px; display:inline-block; border:1.5px solid var(--line);}
+  .legend i.a{background:var(--success); border-color:var(--success);}
+  .legend i.v{border-color:var(--gold-dark);}
+
+  /* ---------- result ---------- */
+  .score-hero{text-align:center; padding:36px 0 28px; border-bottom:1px solid var(--line); margin-bottom:28px;}
+  .score-hero .num{font-family:var(--font-display); font-size:56px; font-weight:700; color:var(--navy);}
+  .score-hero .of{font-family:var(--font-mono); font-size:15px; color:var(--grey);}
+  .stat-row{display:flex; gap:12px; margin-bottom:30px;}
+  .stat{flex:1; text-align:center; padding:16px 10px; border-radius:var(--radius); border:1px solid var(--line);}
+  .stat .n{font-family:var(--font-mono); font-size:22px; font-weight:600;}
+  .stat .l{font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-soft); margin-top:4px;}
+  .stat.correct .n{color:var(--success);}
+  .stat.wrong .n{color:var(--danger);}
+  .stat.skip .n{color:var(--grey);}
+
+  .review-item{border-bottom:1px solid var(--line); padding:18px 0;}
+  .review-item:last-child{border-bottom:none;}
+  .review-q{font-size:15px; margin:0 0 10px; font-weight:500;}
+  .review-ans{font-size:13px; padding:6px 10px; border-radius:var(--radius); display:inline-flex; gap:6px; margin-right:8px; margin-bottom:6px;}
+  .review-ans.your-correct{background:var(--success-pale); color:var(--success);}
+  .review-ans.your-wrong{background:var(--danger-pale); color:var(--danger);}
+  .review-ans.correct-ans{background:var(--success-pale); color:var(--success);}
+  .review-ans.skipped{background:var(--paper-dark); color:var(--ink-soft);}
+
+  /* ---------- admin ---------- */
+  .tabs{display:flex; gap:4px; margin-bottom:24px; border-bottom:1px solid var(--line);}
+  .tab-btn{background:none; border:none; padding:12px 18px; font-size:13px; font-weight:600; color:var(--ink-soft); border-bottom:2px solid transparent; margin-bottom:-1px;}
+  .tab-btn.active{color:var(--navy); border-bottom-color:var(--gold);}
+
+  .q-list-item{border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:12px; background:#fff;}
+  .q-list-item .qtop{display:flex; justify-content:space-between; align-items:flex-start; gap:12px;}
+  .q-list-item .qnum{font-family:var(--font-mono); font-size:12px; color:var(--gold-dark); font-weight:600;}
+  .q-list-item .opts{font-size:13px; color:var(--ink-soft); margin-top:8px; line-height:1.7;}
+  .q-list-item .opts .correct{color:var(--success); font-weight:600;}
+  .row-actions{display:flex; gap:8px; flex-shrink:0;}
+  .row-actions button{background:none; border:1px solid var(--line); border-radius:var(--radius); padding:5px 10px; font-size:12px; color:var(--ink-soft);}
+  .row-actions button:hover{border-color:var(--navy); color:var(--navy);}
+
+  table.results-table{width:100%; border-collapse:collapse; font-size:14px;}
+  table.results-table th{
+    text-align:left; font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:0.05em;
+    color:var(--grey); padding:10px 12px; border-bottom:1.5px solid var(--navy);
+  }
+  table.results-table td{padding:11px 12px; border-bottom:1px solid var(--line);}
+  table.results-table tr:hover td{background:var(--navy-pale);}
+
+  .empty-state{text-align:center; padding:50px 20px; color:var(--ink-soft);}
+  .empty-state .big{font-family:var(--font-display); font-size:18px; color:var(--navy); margin-bottom:8px;}
+
+  .opt-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .opt-row input[type=radio]{accent-color:var(--navy); width:18px; height:18px; flex-shrink:0;}
+  .opt-row input[type=text]{flex:1;}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--navy); color:#fff; padding:12px 22px; border-radius:var(--radius);
+    font-size:13px; font-weight:600; box-shadow:0 6px 20px rgba(0,0,0,0.2); z-index:100;
+    border-bottom:2px solid var(--gold);
+  }
+  .link-row{display:flex; gap:8px; margin-top:6px;}
+  .link-row input{flex:1; font-family:var(--font-mono); font-size:12px;}
+  .hint{font-size:12px; color:var(--grey); margin-top:6px;}
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media(max-width:600px){.grid-2{grid-template-columns:1fr;}}
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(27,42,74,0.55);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:200;
+  }
+  .modal-box{
+    background:#fff; border-radius:var(--radius); padding:28px; max-width:380px; width:100%;
+    border-top:3px solid var(--gold);
+  }
+  .modal-box p{font-size:15px; line-height:1.5; color:var(--ink); margin:0 0 22px;}
+  .modal-actions{display:flex; gap:10px; justify-content:flex-end;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var ADMIN_PASSWORD = "admin123"; // change this if you want a different admin password
+
+  var USING_LOCAL_FALLBACK = !(window.storage && typeof window.storage.get === 'function');
+
+  var storage = {
+    get: function(key){
+      if(window.storage){ return window.storage.get(key, true); }
+      var v = localStorage.getItem(key);
+      return Promise.resolve(v === null ? null : { key: key, value: v, shared: true });
+    },
+    set: function(key, value){
+      if(window.storage){ return window.storage.set(key, value, true); }
+      try{ localStorage.setItem(key, value); return Promise.resolve({ key: key, value: value, shared: true }); }
+      catch(e){ return Promise.reject(e); }
+    },
+    delete: function(key){
+      if(window.storage){ return window.storage.delete(key, true); }
+      localStorage.removeItem(key);
+      return Promise.resolve({ key: key, deleted: true, shared: true });
+    },
+    list: function(prefix){
+      if(window.storage){ return window.storage.list(prefix, true); }
+      var keys = Object.keys(localStorage).filter(function(k){ return k.indexOf(prefix) === 0; });
+      return Promise.resolve({ keys: keys, prefix: prefix, shared: true });
+    }
+  };
+
+  var DEFAULT_CONFIG = { title: "संभव Batch Mock Test — Climate & Wind Systems", durationMinutes: 60 };
+  var DEFAULT_QUESTIONS = [{"text": "Which of the following winds is also known as the 'Snow Eater'?", "options": ["Chinook", "Mistral", "Loo", "Foehn"], "correctIndex": 0, "explanation": "Chinook is a warm and dry local wind blowing down the eastern slopes of the Rocky Mountains in North America. It melts snow quickly, hence called the 'Snow Eater'.", "id": "seed-1"}, {"text": "The fast-moving, narrow, meandering air currents found in the upper atmosphere are called:", "options": ["Jet Streams", "Westerlies", "Trade Winds", "Monsoons"], "correctIndex": 0, "explanation": "Jet Streams are relatively narrow bands of strong wind in the upper levels of the atmosphere. They generally blow from west to east and significantly influence weather patterns.", "id": "seed-2"}, {"text": "The region of low atmospheric pressure near the equator where the northeast and southeast trade winds converge is known as:", "options": ["Doldrums (ITCZ)", "Horse Latitudes", "Polar Front", "Roaring Forties"], "correctIndex": 0, "explanation": "The Doldrums, or Intertropical Convergence Zone (ITCZ), is a belt of low pressure near the equator where the northeast and southeast trade winds converge, producing calm and light surface winds.", "id": "seed-3"}, {"text": "Which local wind is a hot, dry wind that blows across the plains of North India during summer?", "options": ["Loo", "Bora", "Mango Shower", "Kalbaishakhi"], "correctIndex": 0, "explanation": "Loo is a strong, hot, and dry summer wind that blows over the western Indo-Gangetic Plain region of North India and Pakistan.", "id": "seed-4"}, {"text": "The Coriolis force is maximum at the:", "options": ["Tropic of Capricorn", "Poles", "Tropic of Cancer", "Equator"], "correctIndex": 1, "explanation": "The Coriolis force is an inertial or fictitious force that acts on objects in motion within a rotating frame of reference. It is zero at the Equator and maximum at the Poles.", "id": "seed-5"}, {"text": "Which of the following is a cold local wind blowing down the Rhone valley in France?", "options": ["Mistral", "Harmattan", "Zonda", "Sirocco"], "correctIndex": 0, "explanation": "The Mistral is a strong, cold, northwesterly wind that blows through the Rhone valley and southern France into the Mediterranean Sea.", "id": "seed-6"}, {"text": "The seasonal reversal in the direction of winds is the primary characteristic of which climate?", "options": ["Equatorial Climate", "Tundra Climate", "Mediterranean Climate", "Monsoon Climate"], "correctIndex": 3, "explanation": "The Monsoon Climate is characterized by a complete seasonal reversal of wind direction (from sea to land in summer, and land to sea in winter).", "id": "seed-7"}, {"text": "Which instrument is used to measure wind speed?", "options": ["Anemometer", "Barometer", "Wind Vane", "Hygrometer"], "correctIndex": 0, "explanation": "An Anemometer is a meteorological instrument used to measure wind speed and pressure.", "id": "seed-8"}, {"text": "The 'Roaring Forties', 'Furious Fifties', and 'Shrieking Sixties' are examples of:", "options": ["Trade Winds", "Jet Streams", "Westerlies in Southern Hemisphere", "Polar Easterlies"], "correctIndex": 2, "explanation": "The 'Roaring Forties', 'Furious Fifties', and 'Shrieking Sixties' are strong westerly winds found in the Southern Hemisphere, generally between 40 and 70 degrees latitude.", "id": "seed-9"}, {"text": "Tropical cyclones in the western North Pacific and South China Sea are called:", "options": ["Tornadoes", "Hurricanes", "Willy-Willies", "Typhoons"], "correctIndex": 3, "explanation": "Tropical cyclones are called Hurricanes in the Atlantic, Typhoons in the Northwest Pacific, and Cyclones in the Indian Ocean.", "id": "seed-10"}, {"text": "Which local wind is famously known as the 'Doctor Wind' on the west coast of Africa?", "options": ["Fohn", "Khamsin", "Sirocco", "Harmattan"], "correctIndex": 3, "explanation": "Harmattan is a dry and dusty northeasterly wind blowing from the Sahara Desert over West Africa. It brings relief from the humid heat, thus earning the name 'Doctor Wind'.", "id": "seed-11"}, {"text": "In the Northern Hemisphere, wind is deflected to its right due to:", "options": ["Frictional Force", "Coriolis Force", "Centrifugal Force", "Gravitational Force"], "correctIndex": 1, "explanation": "Due to the Earth's rotation, the Coriolis force deflects moving objects (like wind) to the right in the Northern Hemisphere and to the left in the Southern Hemisphere.", "id": "seed-12"}, {"text": "The standard sea level atmospheric pressure is roughly equal to:", "options": ["1013.25 mb", "990 mb", "1000 mb", "1025.5 mb"], "correctIndex": 0, "explanation": "The standard sea level atmospheric pressure is precisely 1013.25 millibars (mb) or hectopascals (hPa).", "id": "seed-13"}, {"text": "Lines joining places of equal atmospheric pressure on a map are called:", "options": ["Isohyets", "Isohalines", "Isotherms", "Isobars"], "correctIndex": 3, "explanation": "Isobars are lines on a weather map connecting points having the same atmospheric pressure at a given time or on average over a given period.", "id": "seed-14"}, {"text": "A cyclone is an area of:", "options": ["High pressure surrounded by low pressure", "Low pressure surrounded by high pressure", "No pressure gradient", "Uniform pressure"], "correctIndex": 1, "explanation": "A cyclone is a large-scale air mass that rotates around a strong center of low atmospheric pressure, surrounded by higher pressure.", "id": "seed-15"}, {"text": "What is the direction of winds in a cyclone in the Northern Hemisphere?", "options": ["Straight parallel lines", "Clockwise", "Anti-clockwise", "Outward from the center"], "correctIndex": 2, "explanation": "In the Northern Hemisphere, the inward-blowing winds of a cyclone are deflected to the right by the Coriolis force, creating an anti-clockwise rotation.", "id": "seed-16"}, {"text": "El Nino is a complex weather system that appears once every three to seven years, bringing drought, floods and other weather extremes to different parts of the world. It involves warming of the:", "options": ["Eastern Pacific Ocean", "Arctic Ocean", "Western Atlantic Ocean", "Indian Ocean"], "correctIndex": 0, "explanation": "El Nino involves the unusual warming of surface waters in the eastern tropical Pacific Ocean. It drastically impacts global weather and climate.", "id": "seed-17"}, {"text": "Which of the following climates is characterized by winter rainfall and summer drought?", "options": ["Equatorial Climate", "Tropical Monsoon Climate", "Mediterranean Climate", "Savanna Climate"], "correctIndex": 2, "explanation": "The Mediterranean climate is unique because it features warm, dry summers and cool, wet winters, primarily found on the western edges of continents between 30° and 45° latitude.", "id": "seed-18"}, {"text": "The Subtropical High-Pressure belts are also known as:", "options": ["Intertropical Convergence Zone", "Horse Latitudes", "Polar Front", "Doldrums"], "correctIndex": 1, "explanation": "The Subtropical High-Pressure belts (around 30° N and S) are characterized by calm, descending air and are historically known as the Horse Latitudes.", "id": "seed-19"}, {"text": "Trade winds blow from:", "options": ["Polar high to Subpolar low", "Subtropical high to Equatorial low", "Subpolar low to Subtropical high", "Equatorial low to Subtropical high"], "correctIndex": 1, "explanation": "Trade winds are the permanent east-to-west prevailing winds that flow in the Earth's equatorial region, blowing from the Subtropical high-pressure belts towards the Equatorial low-pressure belt.", "id": "seed-20"}, {"text": "In Koppen's climate classification, the letter 'A' stands for:", "options": ["Temperate Climates", "Polar Climates", "Tropical Climates", "Dry Climates"], "correctIndex": 2, "explanation": "In the Koppen climate classification system, 'A' designates Tropical climates, 'B' is Dry, 'C' is Temperate, 'D' is Continental, and 'E' is Polar.", "id": "seed-21"}, {"text": "A local wind 'Bora' blows in which of the following regions?", "options": ["Adriatic Coast", "Alps Mountains", "Rocky Mountains", "Sahara Desert"], "correctIndex": 0, "explanation": "Bora is a cold, dry, and gusty north-easterly wind that descends from the mountains to the Adriatic Coast in Europe.", "id": "seed-22"}, {"text": "The phenomenon of 'La Nina' typically leads to which condition in India?", "options": ["Extreme heatwaves in winter", "Severe drought", "Above-normal monsoon rainfall", "No effect on Indian weather"], "correctIndex": 2, "explanation": "La Nina represents the cooling of the eastern Pacific Ocean. For India, it generally brings stronger monsoon winds and above-normal monsoon rainfall.", "id": "seed-23"}, {"text": "The air that descends in an anticyclone brings:", "options": ["Cyclonic storms", "Heavy rainfall", "Clear and settled weather", "Thunderstorms"], "correctIndex": 2, "explanation": "An anticyclone features descending air, which warms and dries out as it sinks. This prevents cloud formation, bringing clear skies and settled weather.", "id": "seed-24"}, {"text": "The winds that blow from the oceans towards land in summer and land towards oceans in winter are called:", "options": ["Trade Winds", "Local Winds", "Monsoon Winds", "Westerlies"], "correctIndex": 2, "explanation": "Monsoon winds are a type of periodic or seasonal wind where the pattern reverses entirely between summer (sea-to-land) and winter (land-to-sea).", "id": "seed-25"}, {"text": "What is 'Albedo' in terms of climatology?", "options": ["The rate of evaporation", "The heat absorbed by greenhouse gases", "The proportion of light reflected by a surface", "The total amount of insolation received"], "correctIndex": 2, "explanation": "Albedo is the fraction of incident sunlight or electromagnetic radiation reflected by a surface. Snow has a high albedo, while dark oceans have a low albedo.", "id": "seed-26"}, {"text": "Which local wind is a dry, dusty wind blowing from the Sahara desert towards the Mediterranean?", "options": ["Chinook", "Blizzard", "Mistral", "Sirocco"], "correctIndex": 3, "explanation": "Sirocco is a hot, dry, and dust-laden wind originating in the Sahara Desert and blowing northwards across the Mediterranean Sea to Southern Europe.", "id": "seed-27"}, {"text": "The sea breeze generally blows during:", "options": ["Night time", "Dawn", "Winter season only", "Day time"], "correctIndex": 3, "explanation": "During the day, land heats up faster than the sea, creating a low-pressure area over the land. The cooler, high-pressure air from the sea flows towards the land as a Sea Breeze.", "id": "seed-28"}, {"text": "Anabatic winds are also known as:", "options": ["Land breeze", "Sea breeze", "Mountain breeze", "Valley breeze"], "correctIndex": 3, "explanation": "Anabatic winds, or Valley breezes, blow up a steep valley slope during the daytime as the sun heats the mountain slopes faster than the valley floor.", "id": "seed-29"}, {"text": "Katabatic winds flow:", "options": ["From equator to poles", "Parallel to the coast", "Down a slope", "Up a slope"], "correctIndex": 2, "explanation": "Katabatic winds (from Greek 'katabatikos', meaning 'going downhill') carry high-density cold air down a slope under gravity, usually at night.", "id": "seed-30"}, {"text": "The boundary where two contrasting air masses meet is called a:", "options": ["Trough", "Cell", "Vortex", "Front"], "correctIndex": 3, "explanation": "A Front is the boundary or transition zone between two distinct air masses of different temperature, humidity, and density.", "id": "seed-31"}, {"text": "Which of the following is NOT a greenhouse gas?", "options": ["Carbon Dioxide", "Methane", "Nitrogen", "Water vapor"], "correctIndex": 2, "explanation": "Nitrogen makes up about 78% of the Earth's atmosphere but it is not a greenhouse gas because it does not absorb or emit infrared radiation.", "id": "seed-32"}, {"text": "The Hadley Cell is an atmospheric circulation cell located between:", "options": ["60° and Poles", "30° and 60° latitude", "Equator and 30° latitude", "Equator and Poles directly"], "correctIndex": 2, "explanation": "The Hadley Cell is a large-scale atmospheric convection cell in which air rises at the equator and sinks at medium latitudes, typically about 30° north or south.", "id": "seed-33"}, {"text": "Which of the following climate types is found in the Amazon Basin?", "options": ["Equatorial Climate", "Hot Desert Climate", "Mediterranean Climate", "Savanna Climate"], "correctIndex": 0, "explanation": "The Amazon Basin falls under the Equatorial Climate, characterized by high temperatures and heavy rainfall throughout the year, supporting dense tropical rainforests.", "id": "seed-34"}, {"text": "Willy-willy is a tropical cyclone occurring in:", "options": ["India", "Australia", "China", "USA"], "correctIndex": 1, "explanation": "Willy-willy is the regional name given to severe tropical cyclones occurring along the northwest coast of Australia.", "id": "seed-35"}, {"text": "Tornadoes are most frequently experienced in:", "options": ["Brazil", "Japan", "USA", "Australia"], "correctIndex": 2, "explanation": "The United States experiences by far the most tornadoes in the world, primarily in the central plains known as 'Tornado Alley'.", "id": "seed-36"}, {"text": "Which of these planetary winds is known as 'Anti-Trades'?", "options": ["Monsoon winds", "Westerlies", "Polar Easterlies", "Trade winds"], "correctIndex": 1, "explanation": "The Westerlies are often called 'Anti-Trades' because they blow in the opposite direction (west to east) from the Trade Winds (east to west) in the mid-latitudes.", "id": "seed-37"}, {"text": "In Koppen's climate classification, 'Aw' refers to:", "options": ["Tropical Savanna climate", "Tropical Wet climate", "Tropical Monsoon climate", "Desert climate"], "correctIndex": 0, "explanation": "In the Koppen system, 'A' stands for tropical and 'w' stands for dry winter. Thus, 'Aw' designates the Tropical Savanna climate with a distinct dry winter season.", "id": "seed-38"}, {"text": "The temperature at which the air becomes fully saturated with water vapor is called the:", "options": ["Boiling point", "Freezing point", "Dew point", "Condensation point"], "correctIndex": 2, "explanation": "The dew point is the temperature to which air must be cooled to become saturated with water vapor. Further cooling leads to condensation (dew, fog, or clouds).", "id": "seed-39"}, {"text": "Which global pressure belt is thermally induced?", "options": ["Equatorial Low", "All of the above", "Subpolar Low", "Subtropical High"], "correctIndex": 0, "explanation": "The Equatorial Low-pressure belt is thermally induced because it forms due to the intense heating of the Earth's surface at the equator, causing air to rise.", "id": "seed-40"}, {"text": "The 'Khamsin' is a hot, dry, and dusty local wind found in:", "options": ["Egypt", "Argentina", "Switzerland", "South Africa"], "correctIndex": 0, "explanation": "Khamsin is a harsh, hot, dry, and dust-laden local wind blowing from the south or southeast in Egypt and North Africa, typically occurring in spring.", "id": "seed-41"}, {"text": "Which of the following is a characteristic of the Taiga climate?", "options": ["Broad-leaved evergreen trees", "Permafrost all year", "Coniferous forests", "Tall grasses"], "correctIndex": 2, "explanation": "The Taiga, or Boreal forest climate, is characterized by long, extremely cold winters, short mild summers, and sprawling coniferous (pine, spruce, fir) forests.", "id": "seed-42"}, {"text": "The Walker Circulation is closely related to which climatic phenomenon?", "options": ["Indian Ocean Dipole", "North Atlantic Oscillation", "ENSO (El Nino Southern Oscillation)", "Madden-Julian Oscillation"], "correctIndex": 2, "explanation": "The Walker Circulation is an ocean-based atmospheric circulation system over the tropical Pacific Ocean. Its variations are intimately linked with ENSO.", "id": "seed-43"}, {"text": "Which instrument measures atmospheric humidity?", "options": ["Thermometer", "Anemometer", "Hygrometer", "Barometer"], "correctIndex": 2, "explanation": "A Hygrometer is a scientific instrument used to measure the humidity, or the amount of water vapor, in the atmosphere.", "id": "seed-44"}, {"text": "What is the minimum sea surface temperature required for the formation of a tropical cyclone?", "options": ["26.5 °C", "20.0 °C", "15.5 °C", "30.5 °C"], "correctIndex": 0, "explanation": "A minimum sea surface temperature of about 26.5 °C (80 °F) down to a depth of 50 meters is required to provide enough thermal energy for a tropical cyclone to form.", "id": "seed-45"}, {"text": "The term 'Insolation' refers to:", "options": ["Albedo of snow", "Heat emitted by the Earth", "Insulating property of the atmosphere", "Incoming solar radiation"], "correctIndex": 3, "explanation": "Insolation (INcoming SOLar radiATION) refers to the amount of solar radiation energy received on a given surface area in a given time.", "id": "seed-46"}, {"text": "Which local wind in Argentina and Uruguay is a cold polar wind?", "options": ["Brickfielder", "Pampero", "Zonda", "Harmattan"], "correctIndex": 1, "explanation": "The Pampero is a burst of cold, polar air that blows from the south or southwest across the pampas of Argentina and Uruguay.", "id": "seed-47"}, {"text": "A sudden, violent windstorm often accompanied by rain, snow, or sleet is known as a:", "options": ["Gale", "Doldrum", "Squall", "Breeze"], "correctIndex": 2, "explanation": "A squall is a sudden, sharp increase in wind speed that usually lasts for minutes, often associated with active weather, such as rain showers, thunderstorms, or heavy snow.", "id": "seed-48"}, {"text": "The eye of a tropical cyclone is an area of:", "options": ["Highest pressure and heavy rain", "Intense wind speed", "Very low pressure and calm weather", "Continuous thunderstorms"], "correctIndex": 2, "explanation": "The 'eye' is a region of mostly calm weather, clear skies, and extremely low barometric pressure situated at the center of a strong tropical cyclone.", "id": "seed-49"}, {"text": "Which ocean phenomenon is known as the 'Indian Nino'?", "options": ["Madden-Julian Oscillation", "Somali Current", "Agulhas Current", "Indian Ocean Dipole (IOD)"], "correctIndex": 3, "explanation": "The Indian Ocean Dipole (IOD) is an irregular oscillation of sea surface temperatures in which the western Indian Ocean becomes alternately warmer and then colder than the eastern part. It is often termed the 'Indian Nino'.", "id": "seed-50"}, {"text": "Consider the following statements regarding Coriolis Force:\nI. It is zero at the equator.\nII. It is directly proportional to the wind velocity.\nIII. It acts parallel to the pressure gradient force.\nWhich is/are correct?", "options": ["All I, II, and III", "Only II and III", "Only I and II", "Only I and III"], "correctIndex": 2, "explanation": "The Coriolis force is absolutely zero at the equator and increases towards the poles. It acts perpendicular (not parallel) to the pressure gradient force and is proportional to wind velocity. Statement III is false.", "id": "seed-51"}, {"text": "Match List-I (Local Winds) with List-II (Region):\na. Chinook  b. Foehn  c. Zonda  d. Brickfielder\n1. Alps  2. Rockies  3. Australia  4. Andes", "options": ["a-2, b-1, c-3, d-4", "a-1, b-2, c-3, d-4", "a-4, b-1, c-2, d-3", "a-2, b-1, c-4, d-3"], "correctIndex": 3, "explanation": "Chinook blows in the Rockies (2). Foehn is famous in the Alps (1). Zonda affects the Andes (4). Brickfielder blows in Australia (3).", "id": "seed-52"}, {"text": "Which of the following statements about the ITCZ (Intertropical Convergence Zone) is INCORRECT?", "options": ["It is characterized by convective activity and thunderstorms.", "It is a zone of high atmospheric pressure.", "It shifts northwards and southwards with the apparent movement of the Sun.", "It is the zone where Northeast and Southeast trade winds converge."], "correctIndex": 1, "explanation": "The ITCZ is a belt of LOW atmospheric pressure near the equator where trade winds meet, generating rising air and thunderstorms. It is not a high-pressure zone.", "id": "seed-53"}, {"text": "Match the Koppen Climate Types with their codes:\na. Tropical Wet  b. Tropical Monsoon  c. Mediterranean  d. Humid Subtropical\n1. Cs  2. Cwa/Cfa  3. Af  4. Am", "options": ["a-1, b-2, c-3, d-4", "a-3, b-4, c-2, d-1", "a-4, b-3, c-2, d-1", "a-3, b-4, c-1, d-2"], "correctIndex": 3, "explanation": "Af = Tropical Wet (3). Am = Tropical Monsoon (4). Cs = Mediterranean (dry summer) (1). Cwa/Cfa = Humid Subtropical (2).", "id": "seed-54"}, {"text": "Assertion (A): Tropical cyclones do not form exactly at the equator.\nReason (R): The Coriolis force is zero at the equator, which is necessary to create the spinning motion of a cyclone.", "options": ["Both A and R are true and R is the correct explanation of A.", "A is false but R is true.", "A is true but R is false.", "Both A and R are true but R is not the correct explanation of A."], "correctIndex": 0, "explanation": "Coriolis force is required to induce the necessary spin or vorticity for a cyclone to form. Since Coriolis is zero at the equator, tropical cyclones cannot form between 0° and 5° latitudes.", "id": "seed-55"}, {"text": "Consider the following statements on Jet Streams:\nI. They blow in the upper troposphere.\nII. They flow from East to West.\nIII. The Subtropical jet stream plays a crucial role in the Indian Monsoon.\nWhich is/are true?", "options": ["Only II and III", "Only I and II", "All I, II, and III", "Only I and III"], "correctIndex": 3, "explanation": "Jet streams are swift geostrophic air streams in the upper troposphere that typically meander from WEST to EAST. The Subtropical Easterly Jet plays a role in the Indian Monsoon. Statement II is false.", "id": "seed-56"}, {"text": "Match the Atmospheric Circulation Cells:\na. Hadley Cell  b. Ferrel Cell  c. Polar Cell\n1. Between 60° and 90°  2. Between Equator and 30°  3. Between 30° and 60°", "options": ["a-1, b-2, c-3", "a-2, b-1, c-3", "a-2, b-3, c-1", "a-3, b-2, c-1"], "correctIndex": 2, "explanation": "The Hadley Cell lies between the Equator and 30° (2). The Ferrel Cell is the mid-latitude cell between 30° and 60° (3). The Polar Cell lies between 60° and 90° (1).", "id": "seed-57"}, {"text": "Regarding the El Nino phenomenon, identify the correct statements:\nI. It involves the cooling of the Peruvian coast.\nII. It leads to poor monsoon rainfall in India.\nIII. It shifts the Walker Circulation eastward.", "options": ["Only I and II", "Only II and III", "Only I and III", "All I, II, and III"], "correctIndex": 1, "explanation": "El Nino involves the WARMING of the Peruvian coast, not cooling. It causes droughts (poor monsoon) in India and shifts the Walker Circulation eastward. Only II and III are true.", "id": "seed-58"}, {"text": "Which of the following is NOT a feature of an Anticyclone?", "options": ["Winds blow clockwise in the Northern Hemisphere.", "Winds blow inwards towards the center.", "It is a high-pressure system.", "It brings clear, cloudless skies."], "correctIndex": 1, "explanation": "In an anticyclone (high-pressure system), the air descends and blows OUTWARDS from the center, deflecting clockwise in the Northern Hemisphere. It does not blow inwards.", "id": "seed-59"}, {"text": "Assertion (A): During the day, sea breezes blow from the sea to the land.\nReason (R): Land heats up faster than water during the day, creating a low-pressure area over the land.", "options": ["A is true but R is false.", "Both A and R are true but R is not the correct explanation of A.", "A is false but R is true.", "Both A and R are true and R is the correct explanation of A."], "correctIndex": 3, "explanation": "During the day, land absorbs solar radiation much faster than water, forming a localized low-pressure zone. Air flows from the higher-pressure sea to the lower-pressure land (Sea Breeze).", "id": "seed-60"}, {"text": "Consider the following statements regarding the 'Indian Ocean Dipole' (IOD):\nI. Positive IOD is favorable for the Indian Monsoon.\nII. Positive IOD means cooling of the western Indian Ocean and warming of the eastern Indian Ocean.\nWhich is/are correct?", "options": ["Neither I nor II", "Only II", "Both I and II", "Only I"], "correctIndex": 3, "explanation": "A Positive IOD features warming of the Western Indian Ocean and cooling of the Eastern part, which boosts monsoon rainfall in India. Statement II reversed the warming/cooling zones, so it is false.", "id": "seed-61"}, {"text": "Match the Global Pressure Belts with their nature:\na. Equatorial Low  b. Subtropical High  c. Subpolar Low\n1. Dynamically induced  2. Thermally induced  3. Dynamically induced (convergence zone)", "options": ["a-2, b-3, c-1", "a-2, b-1, c-3", "a-1, b-2, c-3", "a-3, b-2, c-1"], "correctIndex": 1, "explanation": "Equatorial Low is thermally induced by intense heating. Subpolar Low is dynamically induced by the convergence and uplift of polar and mid-latitude winds. Subtropical High is dynamically induced by descending air.", "id": "seed-62"}, {"text": "Which statement accurately differentiates Tropical Cyclones from Temperate (Extra-tropical) Cyclones?", "options": ["Tropical cyclones generally move from West to East.", "Temperate cyclones only form over warm oceans.", "Tropical cyclones draw energy from latent heat of condensation, temperate from fronts.", "Temperate cyclones are smaller in size than tropical cyclones."], "correctIndex": 2, "explanation": "Tropical cyclones are powered by the latent heat released from condensation of water vapor. Temperate (extra-tropical) cyclones derive their energy from the temperature contrast along weather fronts.", "id": "seed-63"}, {"text": "Consider the following statements about local winds:\nI. Mistral is a hot wind.\nII. Sirocco is known for bringing 'blood rain' to Italy.\nIII. Harmattan brings relief from high humidity in West Africa.\nWhich is/are FALSE?", "options": ["Only II and III", "Only I", "Only I and II", "None of the above"], "correctIndex": 1, "explanation": "Mistral is a COLD, northerly wind in France, not hot. Sirocco can pick up red dust from the Sahara and cause 'blood rain' in Europe. Harmattan provides relief from humidity. Only I is false.", "id": "seed-64"}, {"text": "Which of the following is/are true for the Mediterranean Climate?\nI. Hot, dry summers.\nII. Mild, wet winters.\nIII. Citrus fruit cultivation is prominent.", "options": ["Only II and III", "Only I and III", "Only I and II", "All I, II, and III"], "correctIndex": 3, "explanation": "The Mediterranean climate uniquely experiences hot, dry summers and mild, wet winters. This distinct weather pattern is highly conducive to citrus fruit (oranges, lemons) and viticulture.", "id": "seed-65"}, {"text": "Regarding the Trade Winds, identify the INCORRECT statement:", "options": ["They blow as North-East trades in the Northern Hemisphere.", "They are highly steady and reliable winds.", "They blow from Subpolar Low to Subtropical High pressure belts.", "They are part of the Hadley Cell circulation."], "correctIndex": 2, "explanation": "Trade winds are driven by the pressure gradient from the Subtropical High (30° N/S) descending to the Equatorial Low (0°). They do NOT blow from the Subpolar low.", "id": "seed-66"}, {"text": "Match the terms:\na. Isobar  b. Isotherm  c. Isohyet  d. Isohel\n1. Equal sunshine  2. Equal pressure  3. Equal temperature  4. Equal rainfall", "options": ["a-2, b-4, c-3, d-1", "a-3, b-2, c-1, d-4", "a-1, b-2, c-3, d-4", "a-2, b-3, c-4, d-1"], "correctIndex": 3, "explanation": "Isobar = Pressure (2). Isotherm = Temperature (3). Isohyet = Rainfall (4). Isohel = Sunshine duration (1).", "id": "seed-67"}, {"text": "Assertion (A): The Westerlies are much stronger and more constant in the Southern Hemisphere than in the Northern Hemisphere.\nReason (R): The Southern Hemisphere has a vast expanse of ocean with little landmass to cause friction.", "options": ["A is false but R is true.", "Both A and R are true and R is the correct explanation of A.", "A is true but R is false.", "Both A and R are true but R is not the correct explanation of A."], "correctIndex": 1, "explanation": "The 'Roaring Forties' and other westerlies are highly consistent and fierce in the Southern Hemisphere largely because the vast, uninterrupted Southern Ocean presents minimal friction compared to Northern Hemisphere landmasses.", "id": "seed-68"}, {"text": "Consider the following features:\nI. High annual range of temperature.\nII. Very low rainfall throughout the year.\nIII. Sparse vegetation like cacti.\nThese features best describe which climate?", "options": ["Hot Desert Climate", "Tropical Monsoon Climate", "Equatorial Climate", "Tundra Climate"], "correctIndex": 0, "explanation": "Hot Desert Climates (like the Sahara or Thar) exhibit large diurnal and annual temperature ranges, extremely low and erratic precipitation, and drought-resistant xerophytic vegetation like cacti.", "id": "seed-69"}, {"text": "Identify the correct sequence of atmospheric pressure belts from the Equator towards the Poles:", "options": ["Subtropical High -> Equatorial Low -> Subpolar Low -> Polar High", "Equatorial Low -> Polar High -> Subpolar Low -> Subtropical High", "Equatorial Low -> Subtropical High -> Subpolar Low -> Polar High", "Equatorial Low -> Subpolar Low -> Subtropical High -> Polar High"], "correctIndex": 2, "explanation": "The standard global circulation model establishes pressure belts moving poleward: Equatorial Low -> Subtropical High -> Subpolar Low -> Polar High.", "id": "seed-70"}, {"text": "In the context of the Indian Monsoon, the 'Somali Jet' is a:", "options": ["High-altitude easterly wind over Tibet.", "Low-level cross-equatorial flow of wind.", "Local hot wind in the Thar Desert.", "Cyclonic storm in the Arabian Sea."], "correctIndex": 1, "explanation": "The Somali Jet is a low-level, cross-equatorial wind flow that drastically accelerates over the Arabian Sea, significantly propelling the South-West Monsoon into India.", "id": "seed-71"}, {"text": "Which of the following causes the 'Rossby Waves' in the atmosphere?", "options": ["Volcanic eruptions.", "Magnetic field variations.", "Ocean currents striking the continental shelf.", "The rotation of the Earth and the Coriolis effect."], "correctIndex": 3, "explanation": "Rossby waves (planetary waves) are giant meanders in high-altitude winds. They form naturally as a result of the Earth's rotation (Coriolis effect) and variations in the Coriolis parameter with latitude.", "id": "seed-72"}, {"text": "Consider statements regarding 'Specific Heat' and climate:\nI. Water has a higher specific heat than land.\nII. Coastal areas experience extreme temperature variations compared to inland areas.\nWhich is/are TRUE?", "options": ["Only II", "Neither I nor II", "Both I and II", "Only I"], "correctIndex": 3, "explanation": "Water has a much higher specific heat capacity than land, meaning it heats up and cools down slowly. This moderating effect causes coastal areas to have LESS extreme temperature variations, not more.", "id": "seed-73"}, {"text": "The 'Thermal Equator' represents the belt of highest mean temperature on Earth. It is typically located:", "options": ["Slightly North of the geographic Equator.", "Exactly on the geographic Equator.", "Along the Tropic of Cancer exclusively.", "Slightly South of the geographic Equator."], "correctIndex": 0, "explanation": "The Thermal Equator connects points of highest mean temperature. Because the Northern Hemisphere possesses much more landmass (which heats up more intensely than oceans), the thermal equator lies slightly North of the geographic Equator.", "id": "seed-74"}, {"text": "Match the local winds with their nature:\na. Loo  b. Bora  c. Foehn  d. Blizzard\n1. Cold and dry  2. Hot and dry  3. Cold snowstorm  4. Warm and dry", "options": ["a-2, b-4, c-1, d-3", "a-2, b-1, c-4, d-3", "a-4, b-1, c-2, d-3", "a-1, b-2, c-3, d-4"], "correctIndex": 1, "explanation": "Loo is a hot, dry wind in India (2). Bora is a cold, dry wind in Europe (1). Foehn is a warm, dry wind in the Alps (4). Blizzard is a severe cold snowstorm (3).", "id": "seed-75"}];
+
+
+  var state = {
+    view: 'loading',
+    config: { title: "SSC CGL Mock Test", durationMinutes: 60 },
+    questions: [],
+    student: { name: '', roll: '' },
+    currentQ: 0,
+    answers: {},
+    visited: {},
+    timeLeftSec: 0,
+    timerHandle: null,
+    submitted: false,
+    resultData: null,
+    adminTab: 'questions',
+    adminAuthed: false,
+    results: [],
+    resultsLoading: false,
+    toastMsg: null,
+    toastTimeout: null,
+    confirmModal: null
+  };
+
+  function el(tag, attrs, children){
+    var e = document.createElement(tag);
+    attrs = attrs || {};
+    for(var k in attrs){
+      if(k === 'class') e.className = attrs[k];
+      else if(k === 'html') e.innerHTML = attrs[k];
+      else if(k.indexOf('on') === 0) e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    (children||[]).forEach(function(c){
+      if(c === null || c === undefined) return;
+      if(typeof c === 'string') e.appendChild(document.createTextNode(c));
+      else e.appendChild(c);
+    });
+    return e;
+  }
+
+  function showToast(msg){
+    state.toastMsg = msg;
+    render();
+    if(state.toastTimeout) clearTimeout(state.toastTimeout);
+    state.toastTimeout = setTimeout(function(){ state.toastMsg = null; render(); }, 2400);
+  }
+
+  function showConfirm(message, onConfirm, confirmLabel){
+    state.confirmModal = { message: message, onConfirm: onConfirm, confirmLabel: confirmLabel || 'Confirm' };
+    render();
+  }
+
+  function fmtTime(sec){
+    if(sec < 0) sec = 0;
+    var m = Math.floor(sec/60), s = sec%60;
+    return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }
+
+  function uid(){
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
+  }
+
+  // ---------------- storage ----------------
+  function loadInitialData(){
+    var p1 = storage.get('config').catch(function(){ return null; });
+    var p2 = storage.get('questions').catch(function(){ return null; });
+    Promise.all([p1, p2]).then(function(res){
+      var needConfigSeed = !(res[0] && res[0].value);
+      var needQuestionSeed = !(res[1] && res[1].value);
+
+      if(res[0] && res[0].value){
+        try{ state.config = JSON.parse(res[0].value); }catch(e){}
+      }
+      if(res[1] && res[1].value){
+        try{ state.questions = JSON.parse(res[1].value); }catch(e){}
+      }
+
+      if(needConfigSeed){
+        state.config = DEFAULT_CONFIG;
+        saveConfig();
+      }
+      if(needQuestionSeed){
+        state.questions = DEFAULT_QUESTIONS;
+        saveQuestions();
+      }
+
+      state.view = 'landing';
+      render();
+    }).catch(function(){
+      state.view = 'landing';
+      render();
+    });
+  }
+
+  function saveConfig(cb){
+    storage.set('config', JSON.stringify(state.config))
+      .then(function(){ if(cb) cb(true); })
+      .catch(function(){ if(cb) cb(false); });
+  }
+
+  function saveQuestions(cb){
+    storage.set('questions', JSON.stringify(state.questions))
+      .then(function(){ if(cb) cb(true); })
+      .catch(function(){ if(cb) cb(false); });
+  }
+
+  function saveResult(result, cb){
+    var key = 'result:' + uid();
+    storage.set(key, JSON.stringify(result))
+      .then(function(){ if(cb) cb(true); })
+      .catch(function(){ if(cb) cb(false); });
+  }
+
+  function loadAllResults(cb){
+    state.resultsLoading = true;
+    storage.list('result:').then(function(listRes){
+      var keys = (listRes && listRes.keys) || [];
+      if(keys.length === 0){ state.results = []; state.resultsLoading = false; cb && cb(); return; }
+      var gets = keys.map(function(k){
+        return storage.get(k).catch(function(){ return null; });
+      });
+      Promise.all(gets).then(function(all){
+        var out = [];
+        all.forEach(function(r){
+          if(r && r.value){
+            try{ out.push(JSON.parse(r.value)); }catch(e){}
+          }
+        });
+        out.sort(function(a,b){ return (b.submittedAt||0) - (a.submittedAt||0); });
+        state.results = out;
+        state.resultsLoading = false;
+        cb && cb();
+      }).catch(function(){
+        state.resultsLoading = false;
+        cb && cb();
+      });
+    }).catch(function(){
+      state.resultsLoading = false;
+      cb && cb();
+    });
+  }
+
+  function clearAllResults(){
+    storage.list('result:').then(function(listRes){
+      var keys = (listRes && listRes.keys) || [];
+      var dels = keys.map(function(k){ return storage.delete(k).catch(function(){return null;}); });
+      Promise.all(dels).then(function(){
+        state.results = [];
+        render();
+        showToast('All results cleared');
+      });
+    });
+  }
+
+  // ---------------- test logic ----------------
+  function startTest(){
+    if(state.questions.length === 0) return;
+    state.currentQ = 0;
+    state.answers = {};
+    state.visited = {};
+    state.submitted = false;
+    state.resultData = null;
+    state.timeLeftSec = (state.config.durationMinutes || 60) * 60;
+    state.startedAt = Date.now();
+    state.visited[0] = true;
+    state.view = 'test';
+    render();
+    if(state.timerHandle) clearInterval(state.timerHandle);
+    state.timerHandle = setInterval(function(){
+      state.timeLeftSec--;
+      if(state.timeLeftSec <= 0){
+        state.timeLeftSec = 0;
+        clearInterval(state.timerHandle);
+        finishTest(true);
+        return;
+      }
+      updateTimerDisplayOnly();
+    }, 1000);
+  }
+
+  function updateTimerDisplayOnly(){
+    var box = document.getElementById('timer-display');
+    if(box){
+      box.textContent = fmtTime(state.timeLeftSec);
+      if(state.timeLeftSec <= 300) box.classList.add('warn'); else box.classList.remove('warn');
+    } else {
+      render();
+    }
+  }
+
+  function selectAnswer(qIdx, optIdx){
+    state.answers[qIdx] = optIdx;
+    render();
+  }
+
+  function goToQuestion(idx){
+    if(idx < 0 || idx >= state.questions.length) return;
+    state.currentQ = idx;
+    state.visited[idx] = true;
+    render();
+  }
+
+  function finishTest(auto){
+    if(state.timerHandle) clearInterval(state.timerHandle);
+    state.submitted = true;
+    var total = state.questions.length;
+    var correct = 0, wrong = 0, unattempted = 0;
+    var perQuestion = state.questions.map(function(q, i){
+      var given = state.answers[i];
+      var isCorrect = given !== undefined && given === q.correctIndex;
+      if(given === undefined) unattempted++;
+      else if(isCorrect) correct++;
+      else wrong++;
+      return { given: given, correct: isCorrect };
+    });
+    var timeTakenSec = Math.round((Date.now() - state.startedAt)/1000);
+    var result = {
+      name: state.student.name,
+      roll: state.student.roll,
+      score: correct,
+      total: total,
+      correct: correct,
+      wrong: wrong,
+      unattempted: unattempted,
+      timeTakenSec: timeTakenSec,
+      submittedAt: Date.now(),
+      auto: !!auto
+    };
+    state.resultData = { result: result, perQuestion: perQuestion };
+    state.view = 'result';
+    render();
+    saveResult(result, function(ok){
+      if(!ok) showToast('Could not save result — check connection');
+    });
+  }
+
+  // ---------------- render ----------------
+  function render(){
+    var app = document.getElementById('app');
+    app.innerHTML = '';
+    if(state.view === 'loading'){ app.appendChild(renderLoading()); return; }
+
+    var banner = renderLocalModeBanner();
+    if(banner) app.appendChild(banner);
+
+    if(state.view === 'landing'){ app.appendChild(renderLanding()); }
+    else if(state.view === 'studentSetup'){ app.appendChild(renderStudentSetup()); }
+    else if(state.view === 'instructions'){ app.appendChild(renderInstructions()); }
+    else if(state.view === 'test'){ app.appendChild(renderTest()); }
+    else if(state.view === 'result'){ app.appendChild(renderResult()); }
+    else if(state.view === 'adminLogin'){ app.appendChild(renderAdminLogin()); }
+    else if(state.view === 'admin'){ app.appendChild(renderAdmin()); }
+
+    if(state.toastMsg){
+      app.appendChild(el('div', {class:'toast'}, [state.toastMsg]));
+    }
+
+    if(state.confirmModal){
+      var cm = state.confirmModal;
+      app.appendChild(el('div', {class:'modal-overlay', onclick:function(e){ if(e.target === e.currentTarget){ state.confirmModal = null; render(); } }}, [
+        el('div', {class:'modal-box'}, [
+          el('p', {}, [cm.message]),
+          el('div', {class:'modal-actions'}, [
+            el('button', {class:'btn secondary', onclick:function(){ state.confirmModal = null; render(); }}, ['Cancel']),
+            el('button', {class:'btn gold', onclick:function(){
+              var action = cm.onConfirm;
+              state.confirmModal = null;
+              action();
+            }}, [cm.confirmLabel])
+          ])
+        ])
+      ]));
+    }
+  }
+
+  function renderLoading(){
+    return el('div', {style:'display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:var(--font-mono);color:var(--ink-soft);font-size:13px;'}, ['Loading test portal…']);
+  }
+
+  function renderLocalModeBanner(){
+    if(!USING_LOCAL_FALLBACK) return null;
+    return el('div', {style:'background:var(--danger-pale);border:1px solid var(--danger);color:var(--danger);font-size:12.5px;padding:10px 16px;text-align:center;line-height:1.5;'}, [
+      el('strong', {}, ['Local-only mode: ']),
+      'this page isn\'t opened through its published Claude link, so questions and results are only saved on this device and won\'t be shared with anyone else. Open the real link to run a proper shared test.'
+    ]);
+  }
+
+  function topbar(rightText){
+    return el('div', {class:'topbar'}, [
+      el('div', {class:'brand'}, [
+        el('span', {class:'seal'}, ['SSC']),
+        state.config.title || 'SSC CGL Mock Test'
+      ]),
+      el('div', {class:'meta'}, [rightText || ''])
+    ]);
+  }
+
+  function renderLanding(){
+    var wrap = el('div', {id:'app-inner'});
+    wrap.appendChild(topbar('Test Portal'));
+    var shell = el('div', {class:'shell'});
+    var card = el('div', {class:'card landing-hero'}, [
+      el('div', {class:'mark'}, ['CGL']),
+      el('span', {class:'eyebrow'}, ['Combined Graduate Level · Mock Assessment']),
+      el('h1', {}, [state.config.title || 'SSC CGL Mock Test']),
+      el('p', {class:'sub'}, [
+        state.questions.length + ' question' + (state.questions.length===1?'':'s') + ' · ' +
+        (state.config.durationMinutes||60) + ' minutes · No negative marking'
+      ]),
+      el('button', {class:'btn gold', onclick: function(){
+        state.view = 'studentSetup';
+        render();
+      }}, ['Start Test →'])
+    ]);
+    shell.appendChild(card);
+    shell.appendChild(el('div', {class:'admin-link'}, [
+      el('button', {onclick: function(){ state.view = 'adminLogin'; render(); }}, ['Test Conductor Login'])
+    ]));
+    wrap.appendChild(shell);
+    return wrap;
+  }
+
+  function renderStudentSetup(){
+    var wrap = el('div');
+    wrap.appendChild(topbar('Candidate Details'));
+    var shell = el('div', {class:'shell'});
+    var nameInput = el('input', {type:'text', placeholder:'e.g. Priya Sharma', value: state.student.name});
+    var rollInput = el('input', {type:'text', placeholder:'Optional', value: state.student.roll});
+
+    var card = el('div', {class:'card'}, [
+      el('span', {class:'eyebrow'}, ['Step 1 of 2']),
+      el('h2', {}, ['Enter your details']),
+      el('div', {class:'field'}, [
+        el('label', {class:'field-label'}, ['Full Name']),
+        nameInput
+      ]),
+      el('div', {class:'field'}, [
+        el('label', {class:'field-label'}, ['Roll Number']),
+        rollInput
+      ]),
+      el('button', {class:'btn gold block', onclick: function(){
+        var name = nameInput.value.trim();
+        if(!name){ showToast('Please enter your name'); return; }
+        state.student.name = name;
+        state.student.roll = rollInput.value.trim();
+        state.view = 'instructions';
+        render();
+      }}, ['Continue →'])
+    ]);
+    shell.appendChild(card);
+    wrap.appendChild(shell);
+    return wrap;
+  }
+
+  function renderInstructions(){
+    var wrap = el('div');
+    wrap.appendChild(topbar(state.student.name));
+    var shell = el('div', {class:'shell'});
+    var card = el('div', {class:'card'});
+    card.appendChild(el('span', {class:'eyebrow'}, ['Step 2 of 2']));
+    card.appendChild(el('h2', {}, ['Instructions']));
+
+    var strip = el('div', {class:'info-strip'}, [
+      el('div', {}, [el('div',{class:'k'},['Questions']), el('div',{class:'v'},[String(state.questions.length)])]),
+      el('div', {}, [el('div',{class:'k'},['Duration']), el('div',{class:'v'},[(state.config.durationMinutes||60)+' min'])]),
+      el('div', {}, [el('div',{class:'k'},['Marking']), el('div',{class:'v'},['No negative'])])
+    ]);
+    card.appendChild(strip);
+
+    var rules = el('ul', {class:'rules'}, [
+      el('li', {}, ['The timer starts the moment you click "Begin Test" and cannot be paused.']),
+      el('li', {}, ['Use the question palette on the right to jump between questions.']),
+      el('li', {}, ['There is no negative marking — attempt every question you can.']),
+      el('li', {}, ['The test auto-submits when the timer reaches zero.']),
+      el('li', {}, ['Click "Submit Test" once you are done to see your result immediately.'])
+    ]);
+    card.appendChild(rules);
+
+    if(state.questions.length === 0){
+      card.appendChild(el('p', {style:'color:var(--danger); font-size:13px; margin-bottom:16px;'}, ['No questions have been added to this test yet. Please check back once the test conductor has published questions.']));
+      card.appendChild(el('button', {class:'btn secondary block', onclick:function(){ state.view='landing'; render(); }}, ['← Back']));
+    } else {
+      card.appendChild(el('button', {class:'btn gold block', onclick: startTest}, ['Begin Test →']));
+    }
+    shell.appendChild(card);
+    wrap.appendChild(shell);
+    return wrap;
+  }
+
+  function renderTest(){
+    var wrap = el('div');
+    var top = el('div', {class:'topbar'}, [
+      el('div', {class:'brand'}, [
+        el('span', {class:'seal'}, ['SSC']),
+        state.student.name
+      ]),
+      el('div', {id:'timer-display', class:'timer-box' + (state.timeLeftSec<=300?' warn':'')}, [fmtTime(state.timeLeftSec)])
+    ]);
+    wrap.appendChild(top);
+
+    var shell = el('div', {class:'shell wide'});
+    var layout = el('div', {class:'test-layout'});
+
+    var q = state.questions[state.currentQ];
+    var main = el('div', {class:'test-main'});
+    var qCard = el('div', {class:'q-card'});
+    qCard.appendChild(el('div', {class:'q-progress'}, ['QUESTION ' + (state.currentQ+1) + ' OF ' + state.questions.length]));
+    qCard.appendChild(el('p', {class:'q-text'}, [q.text]));
+
+    var letters = ['A','B','C','D'];
+    (q.options||[]).forEach(function(opt, i){
+      var selected = state.answers[state.currentQ] === i;
+      qCard.appendChild(el('div', {
+        class:'omr-option' + (selected?' selected':''),
+        tabindex:'0',
+        onclick: function(){ selectAnswer(state.currentQ, i); },
+        onkeydown: function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); selectAnswer(state.currentQ, i);} }
+      }, [
+        el('div', {class:'omr-bubble'}, [letters[i]]),
+        el('div', {class:'omr-text'}, [opt])
+      ]));
+    });
+
+    var navRow = el('div', {class:'test-nav'});
+    var leftBtns = el('div', {style:'display:flex;gap:10px;'}, [
+      el('button', {class:'btn secondary', disabled: state.currentQ===0 ? 'disabled': null, onclick:function(){ goToQuestion(state.currentQ-1); }}, ['← Previous']),
+      state.currentQ < state.questions.length-1 ?
+        el('button', {class:'btn secondary', onclick:function(){ goToQuestion(state.currentQ+1); }}, ['Next →']) : null
+    ]);
+    navRow.appendChild(leftBtns);
+    navRow.appendChild(el('button', {class:'btn gold', onclick: function(){
+      var answeredCount = Object.keys(state.answers).length;
+      var unanswered = state.questions.length - answeredCount;
+      var msg = unanswered > 0 ? (unanswered + ' question(s) unanswered. Submit anyway?') : 'Submit your test now?';
+      showConfirm(msg, function(){ finishTest(false); }, 'Submit');
+    }}, ['Submit Test']));
+    qCard.appendChild(navRow);
+    main.appendChild(qCard);
+    layout.appendChild(main);
+
+    var side = el('div', {class:'test-side'});
+    side.appendChild(el('div', {class:'palette-title'}, ['Question Palette']));
+    var grid = el('div', {class:'palette-grid'});
+    state.questions.forEach(function(_, i){
+      var cls = 'palette-cell';
+      if(state.answers[i] !== undefined) cls += ' answered';
+      else if(state.visited[i]) cls += ' visited';
+      if(i === state.currentQ) cls += ' current';
+      grid.appendChild(el('div', {class:cls, onclick:function(){ goToQuestion(i); }}, [String(i+1)]));
+    });
+    side.appendChild(grid);
+    side.appendChild(el('div', {class:'legend'}, [
+      el('span', {}, [el('i',{class:'a'}), 'Answered']),
+      el('span', {}, [el('i',{class:'v'}), 'Visited, not answered']),
+      el('span', {}, [el('i',{}), 'Not visited'])
+    ]));
+    layout.appendChild(side);
+
+    shell.appendChild(layout);
+    wrap.appendChild(shell);
+    return wrap;
+  }
+
+  function downloadScorecardPDF(){
+    if(!window.jspdf || !window.jspdf.jsPDF){
+      showToast('PDF library did not load — check your connection');
+      return;
+    }
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    var pageW = doc.internal.pageSize.getWidth();
+    var pageH = doc.internal.pageSize.getHeight();
+    var margin = 16;
+    var contentW = pageW - margin*2;
+    var y = 0;
+
+    var NAVY = [27,42,74];
+    var GOLD = [201,151,62];
+    var INK = [34,32,28];
+    var INKSOFT = [91,86,74];
+    var SUCCESS = [74,124,89];
+    var DANGER = [179,58,58];
+    var LINE = [216,207,184];
+
+    var r = state.resultData.result;
+    var pq = state.resultData.perQuestion;
+    var letters = ['A','B','C','D'];
+
+    function ensureSpace(need){
+      if(y + need > pageH - margin){
+        doc.addPage();
+        drawPageHeader();
+      }
+    }
+
+    function drawPageHeader(){
+      doc.setFillColor(NAVY[0],NAVY[1],NAVY[2]);
+      doc.rect(0, 0, pageW, 22, 'F');
+      doc.setDrawColor(GOLD[0],GOLD[1],GOLD[2]);
+      doc.setLineWidth(1.2);
+      doc.line(0, 22, pageW, 22);
+      doc.setTextColor(247,243,232);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(13);
+      doc.text(state.config.title || 'SSC CGL Mock Test', margin, 13);
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(9);
+      doc.setTextColor(210,215,230);
+      doc.text('Official Scorecard', margin, 19);
+      y = 32;
+    }
+
+    drawPageHeader();
+
+    // Candidate block
+    doc.setTextColor(INK[0],INK[1],INK[2]);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(15);
+    doc.text(r.name || 'Candidate', margin, y);
+    y += 6;
+    if(r.roll){
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(10);
+      doc.setTextColor(INKSOFT[0],INKSOFT[1],INKSOFT[2]);
+      doc.text('Roll No: ' + r.roll, margin, y);
+      y += 6;
+    }
+    doc.setFontSize(9);
+    doc.setTextColor(INKSOFT[0],INKSOFT[1],INKSOFT[2]);
+    doc.text('Submitted: ' + new Date(r.submittedAt).toLocaleString(), margin, y);
+    y += 10;
+
+    // Score hero
+    doc.setDrawColor(LINE[0],LINE[1],LINE[2]);
+    doc.setLineWidth(0.3);
+    doc.line(margin, y, pageW-margin, y);
+    y += 12;
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(30);
+    doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+    doc.text(String(r.score), pageW/2, y, {align:'center'});
+    var scoreWidth = doc.getTextWidth(String(r.score));
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(11);
+    doc.setTextColor(INKSOFT[0],INKSOFT[1],INKSOFT[2]);
+    doc.text('/ ' + r.total, pageW/2 + scoreWidth/2 + 4, y);
+    y += 10;
+
+    // Stats row
+    var statW = contentW/3;
+    var stats = [
+      {label:'Correct', val: r.correct, color: SUCCESS},
+      {label:'Wrong', val: r.wrong, color: DANGER},
+      {label:'Skipped', val: r.unattempted, color: INKSOFT}
+    ];
+    stats.forEach(function(s, i){
+      var x = margin + i*statW;
+      doc.setDrawColor(LINE[0],LINE[1],LINE[2]);
+      doc.rect(x+2, y, statW-4, 16);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(14);
+      doc.setTextColor(s.color[0],s.color[1],s.color[2]);
+      doc.text(String(s.val), x + statW/2, y+8, {align:'center'});
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(INKSOFT[0],INKSOFT[1],INKSOFT[2]);
+      doc.text(s.label.toUpperCase(), x + statW/2, y+13, {align:'center'});
+    });
+    y += 24;
+
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(INKSOFT[0],INKSOFT[1],INKSOFT[2]);
+    doc.text('Time taken: ' + fmtTime(r.timeTakenSec) + (r.auto ? ' (auto-submitted)' : ''), margin, y);
+    y += 10;
+
+    doc.setDrawColor(LINE[0],LINE[1],LINE[2]);
+    doc.line(margin, y, pageW-margin, y);
+    y += 8;
+
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(12);
+    doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+    doc.text('Answer Review', margin, y);
+    y += 8;
+
+    state.questions.forEach(function(q, i){
+      var res = pq[i];
+      ensureSpace(20);
+
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(10);
+      doc.setTextColor(INK[0],INK[1],INK[2]);
+      var qLines = doc.splitTextToSize((i+1) + '. ' + q.text, contentW);
+      qLines.forEach(function(line){
+        ensureSpace(5.5);
+        doc.text(line, margin, y);
+        y += 5;
+      });
+      y += 1;
+
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(9);
+      if(res.given === undefined){
+        doc.setTextColor(INKSOFT[0],INKSOFT[1],INKSOFT[2]);
+        ensureSpace(5);
+        doc.text('Not attempted', margin+2, y);
+        y += 5;
+        doc.setTextColor(SUCCESS[0],SUCCESS[1],SUCCESS[2]);
+        var cLines = doc.splitTextToSize('Correct answer: ' + letters[q.correctIndex] + '. ' + q.options[q.correctIndex], contentW-2);
+        cLines.forEach(function(line){ ensureSpace(5); doc.text(line, margin+2, y); y += 5; });
+      } else if(res.correct){
+        doc.setTextColor(SUCCESS[0],SUCCESS[1],SUCCESS[2]);
+        var yLines = doc.splitTextToSize('Your answer: ' + letters[res.given] + '. ' + q.options[res.given] + ' (correct)', contentW-2);
+        yLines.forEach(function(line){ ensureSpace(5); doc.text(line, margin+2, y); y += 5; });
+      } else {
+        doc.setTextColor(DANGER[0],DANGER[1],DANGER[2]);
+        var wLines = doc.splitTextToSize('Your answer: ' + letters[res.given] + '. ' + q.options[res.given], contentW-2);
+        wLines.forEach(function(line){ ensureSpace(5); doc.text(line, margin+2, y); y += 5; });
+        doc.setTextColor(SUCCESS[0],SUCCESS[1],SUCCESS[2]);
+        var cLines2 = doc.splitTextToSize('Correct answer: ' + letters[q.correctIndex] + '. ' + q.options[q.correctIndex], contentW-2);
+        cLines2.forEach(function(line){ ensureSpace(5); doc.text(line, margin+2, y); y += 5; });
+      }
+
+      if(q.explanation){
+        doc.setFont('helvetica','italic');
+        doc.setFontSize(8.5);
+        doc.setTextColor(INKSOFT[0],INKSOFT[1],INKSOFT[2]);
+        var eLines = doc.splitTextToSize(q.explanation, contentW-2);
+        eLines.forEach(function(line){ ensureSpace(4.5); doc.text(line, margin+2, y); y += 4.5; });
+      }
+
+      y += 4;
+      doc.setDrawColor(LINE[0],LINE[1],LINE[2]);
+      doc.setLineWidth(0.15);
+      doc.line(margin, y, pageW-margin, y);
+      y += 5;
+    });
+
+    var safeName = (r.name || 'candidate').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+    doc.save('scorecard-' + safeName + '.pdf');
+  }
+
+  function renderResult(){
+    var wrap = el('div');
+    wrap.appendChild(topbar('Result'));
+    var shell = el('div', {class:'shell'});
+    var r = state.resultData.result;
+    var pq = state.resultData.perQuestion;
+
+    var card = el('div', {class:'card'});
+    card.appendChild(el('span', {class:'eyebrow'}, ['Result Summary']));
+    card.appendChild(el('h2', {}, [r.name + (r.roll ? ' · '+r.roll : '')]));
+
+    var hero = el('div', {class:'score-hero'}, [
+      el('div', {class:'num'}, [String(r.score)]),
+      el('div', {class:'of'}, ['out of ' + r.total])
+    ]);
+    card.appendChild(hero);
+
+    card.appendChild(el('div', {class:'stat-row'}, [
+      el('div', {class:'stat correct'}, [el('div',{class:'n'},[String(r.correct)]), el('div',{class:'l'},['Correct'])]),
+      el('div', {class:'stat wrong'}, [el('div',{class:'n'},[String(r.wrong)]), el('div',{class:'l'},['Wrong'])]),
+      el('div', {class:'stat skip'}, [el('div',{class:'n'},[String(r.unattempted)]), el('div',{class:'l'},['Skipped'])])
+    ]));
+
+    card.appendChild(el('p', {class:'sub'}, ['Time taken: ' + fmtTime(r.timeTakenSec) + (r.auto ? ' (auto-submitted when time expired)' : '')]));
+
+    card.appendChild(el('button', {class:'btn gold', style:'margin-bottom:8px;', onclick: function(e){
+      var btn = e.target;
+      var originalText = btn.textContent;
+      btn.textContent = 'Preparing PDF…';
+      btn.disabled = true;
+      setTimeout(function(){
+        try{
+          downloadScorecardPDF();
+        }catch(err){
+          showToast('Could not generate PDF — try again');
+        }
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }, 30);
+    }}, ['⬇ Download Scorecard (PDF)']));
+
+    card.appendChild(el('h2', {style:'margin-top:10px;'}, ['Answer Review']));
+    var letters = ['A','B','C','D'];
+    var reviewWrap = el('div', {});
+    state.questions.forEach(function(q, i){
+      var res = pq[i];
+      var item = el('div', {class:'review-item'});
+      item.appendChild(el('p', {class:'review-q'}, [(i+1)+'. '+q.text]));
+      var tagsWrap = el('div', {});
+      if(res.given === undefined){
+        tagsWrap.appendChild(el('span', {class:'review-ans skipped'}, ['Not attempted']));
+        tagsWrap.appendChild(el('span', {class:'review-ans correct-ans'}, ['Correct: ' + letters[q.correctIndex] + '. ' + q.options[q.correctIndex]]));
+      } else if(res.correct){
+        tagsWrap.appendChild(el('span', {class:'review-ans your-correct'}, ['Your answer: ' + letters[res.given] + '. ' + q.options[res.given] + ' ✓']));
+      } else {
+        tagsWrap.appendChild(el('span', {class:'review-ans your-wrong'}, ['Your answer: ' + letters[res.given] + '. ' + q.options[res.given]]));
+        tagsWrap.appendChild(el('span', {class:'review-ans correct-ans'}, ['Correct: ' + letters[q.correctIndex] + '. ' + q.options[q.correctIndex]]));
+      }
+      item.appendChild(tagsWrap);
+      if(q.explanation){
+        item.appendChild(el('p', {style:'font-size:13px;color:var(--ink-soft);margin:8px 0 0;line-height:1.5;'}, [q.explanation]));
+      }
+      reviewWrap.appendChild(item);
+    });
+    card.appendChild(reviewWrap);
+
+    shell.appendChild(card);
+    wrap.appendChild(shell);
+    return wrap;
+  }
+
+  function renderAdminLogin(){
+    var wrap = el('div');
+    wrap.appendChild(topbar('Test Conductor'));
+    var shell = el('div', {class:'shell'});
+    var pwInput = el('input', {type:'text', placeholder:'Enter password'});
+    pwInput.type = 'password';
+    var card = el('div', {class:'card'}, [
+      el('span', {class:'eyebrow'}, ['Restricted Area']),
+      el('h2', {}, ['Test Conductor Login']),
+      el('div', {class:'field'}, [
+        el('label', {class:'field-label'}, ['Password']),
+        pwInput
+      ]),
+      el('button', {class:'btn gold block', onclick: function(){
+        if(pwInput.value === ADMIN_PASSWORD){
+          state.adminAuthed = true;
+          state.view = 'admin';
+          state.adminTab = 'questions';
+          render();
+        } else {
+          showToast('Incorrect password');
+        }
+      }}, ['Login']),
+      el('p', {class:'hint', style:'margin-top:14px;'}, ['Default password: admin123 (change ADMIN_PASSWORD in the code).']),
+      el('button', {class:'btn secondary block', style:'margin-top:10px;', onclick:function(){ state.view='landing'; render(); }}, ['← Back to test'])
+    ]);
+    shell.appendChild(card);
+    wrap.appendChild(shell);
+    return wrap;
+  }
+
+  function renderAdmin(){
+    var wrap = el('div');
+    wrap.appendChild(topbar('Test Conductor Panel'));
+    var shell = el('div', {class:'shell wide'});
+
+    var tabs = el('div', {class:'tabs'}, [
+      el('button', {class:'tab-btn' + (state.adminTab==='questions'?' active':''), onclick:function(){ state.adminTab='questions'; render(); }}, ['Questions ('+state.questions.length+')']),
+      el('button', {class:'tab-btn' + (state.adminTab==='settings'?' active':''), onclick:function(){ state.adminTab='settings'; render(); }}, ['Settings']),
+      el('button', {class:'tab-btn' + (state.adminTab==='results'?' active':''), onclick:function(){ state.adminTab='results'; loadAllResults(render); render(); }}, ['Results'])
+    ]);
+    shell.appendChild(tabs);
+
+    if(state.adminTab === 'questions') shell.appendChild(renderAdminQuestions());
+    else if(state.adminTab === 'settings') shell.appendChild(renderAdminSettings());
+    else if(state.adminTab === 'results') shell.appendChild(renderAdminResults());
+
+    var linkCard = el('div', {class:'card', style:'margin-top:24px;'}, [
+      el('span', {class:'eyebrow'}, ['Share']),
+      el('h2', {style:'font-size:16px;'}, ['Give students this same link']),
+      el('p', {class:'hint'}, ['Every student opens this exact page — they never see this panel unless they enter the password.'])
+    ]);
+    shell.appendChild(linkCard);
+
+    shell.appendChild(el('button', {class:'btn secondary', style:'margin-top:20px;', onclick:function(){ state.view='landing'; render(); }}, ['← Exit to test view']));
+
+    wrap.appendChild(shell);
+    return wrap;
+  }
+
+  function renderAdminQuestions(){
+    var card = el('div', {class:'card'});
+    card.appendChild(el('h2', {}, ['Question Bank']));
+
+    if(state.questions.length === 0){
+      card.appendChild(el('div', {class:'empty-state'}, [
+        el('div', {class:'big'}, ['No questions yet']),
+        el('div', {}, ['Add your first question below.'])
+      ]));
+    } else {
+      state.questions.forEach(function(q, i){
+        var letters = ['A','B','C','D'];
+        var optsText = el('div', {class:'opts'});
+        q.options.forEach(function(o, oi){
+          optsText.appendChild(el('div', {class: oi===q.correctIndex ? 'correct' : ''}, [letters[oi]+'. '+o + (oi===q.correctIndex ? '  ✓' : '')]));
+        });
+        var item = el('div', {class:'q-list-item'}, [
+          el('div', {class:'qtop'}, [
+            el('div', {}, [
+              el('div', {class:'qnum'}, ['Q'+(i+1)]),
+              el('div', {style:'font-size:15px;margin-top:4px;'}, [q.text])
+            ]),
+            el('div', {class:'row-actions'}, [
+              el('button', {onclick:function(){ deleteQuestion(i); }}, ['Delete'])
+            ])
+          ]),
+          optsText
+        ]);
+        card.appendChild(item);
+      });
+    }
+
+    card.appendChild(el('h2', {style:'margin-top:26px;'}, ['Add a Question']));
+    card.appendChild(renderAddQuestionForm());
+    return card;
+  }
+
+  function deleteQuestion(i){
+    showConfirm('Delete this question?', function(){
+      state.questions.splice(i,1);
+      saveQuestions(function(ok){
+        render();
+        showToast(ok ? 'Question deleted' : 'Delete failed — try again');
+      });
+    }, 'Delete');
+  }
+
+  function renderAddQuestionForm(){
+    var textInput = el('textarea', {rows:'2', placeholder:'Type the question here…'});
+    var optInputs = [0,1,2,3].map(function(i){
+      return el('input', {type:'text', placeholder:'Option ' + ['A','B','C','D'][i]});
+    });
+    var radios = [0,1,2,3].map(function(i){
+      var r = el('input', {type:'radio', name:'correct-new'});
+      if(i===0) r.checked = true;
+      return r;
+    });
+
+    var form = el('div', {});
+    form.appendChild(el('div', {class:'field'}, [
+      el('label', {class:'field-label'}, ['Question Text']),
+      textInput
+    ]));
+    ['A','B','C','D'].forEach(function(letter, i){
+      form.appendChild(el('div', {class:'opt-row'}, [
+        radios[i], optInputs[i], el('span', {class:'hint', style:'width:70px;'}, ['correct?'])
+      ]));
+    });
+    form.appendChild(el('button', {class:'btn gold', style:'margin-top:8px;', onclick:function(){
+      var text = textInput.value.trim();
+      var opts = optInputs.map(function(o){ return o.value.trim(); });
+      if(!text || opts.some(function(o){ return !o; })){
+        showToast('Fill the question and all 4 options');
+        return;
+      }
+      var correctIndex = 0;
+      radios.forEach(function(r, i){ if(r.checked) correctIndex = i; });
+      state.questions.push({ id: uid(), text: text, options: opts, correctIndex: correctIndex });
+      saveQuestions(function(ok){
+        render();
+        showToast(ok ? 'Question added' : 'Save failed — try again');
+      });
+    }}, ['+ Add Question']));
+    return form;
+  }
+
+  function renderAdminSettings(){
+    var titleInput = el('input', {type:'text', value: state.config.title || ''});
+    var durInput = el('input', {type:'number', value: String(state.config.durationMinutes || 60), min:'1'});
+    var card = el('div', {class:'card'}, [
+      el('h2', {}, ['Test Settings']),
+      el('div', {class:'grid-2'}, [
+        el('div', {class:'field'}, [
+          el('label', {class:'field-label'}, ['Test Title']),
+          titleInput
+        ]),
+        el('div', {class:'field'}, [
+          el('label', {class:'field-label'}, ['Duration (minutes)']),
+          durInput
+        ])
+      ]),
+      el('button', {class:'btn gold', onclick:function(){
+        state.config.title = titleInput.value.trim() || 'SSC CGL Mock Test';
+        state.config.durationMinutes = parseInt(durInput.value,10) || 60;
+        saveConfig(function(ok){
+          showToast(ok ? 'Settings saved' : 'Save failed — try again');
+        });
+      }}, ['Save Settings'])
+    ]);
+    return card;
+  }
+
+  function renderAdminResults(){
+    var card = el('div', {class:'card'});
+    var headRow = el('div', {style:'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;'}, [
+      el('h2', {style:'margin:0;'}, ['Student Results']),
+      el('div', {style:'display:flex;gap:8px;'}, [
+        el('button', {class:'btn secondary', onclick:function(){ loadAllResults(render); }}, ['Refresh']),
+        state.results.length ? el('button', {class:'btn danger', onclick:function(){
+          showConfirm('Delete ALL saved results? This cannot be undone.', clearAllResults, 'Delete All');
+        }}, ['Clear All']) : null
+      ])
+    ]);
+    card.appendChild(headRow);
+
+    if(state.resultsLoading){
+      card.appendChild(el('p', {class:'hint'}, ['Loading results…']));
+      return card;
+    }
+    if(state.results.length === 0){
+      card.appendChild(el('div', {class:'empty-state'}, [
+        el('div', {class:'big'}, ['No submissions yet']),
+        el('div', {}, ['Results appear here as students complete the test.'])
+      ]));
+      return card;
+    }
+
+    var table = el('table', {class:'results-table'});
+    var thead = el('tr', {}, ['Name','Roll No','Score','Correct','Wrong','Skipped','Time Taken','Submitted'].map(function(h){
+      return el('th', {}, [h]);
+    }));
+    table.appendChild(thead);
+    state.results.forEach(function(r){
+      table.appendChild(el('tr', {}, [
+        el('td', {}, [r.name || '—']),
+        el('td', {}, [r.roll || '—']),
+        el('td', {style:'font-family:var(--font-mono);font-weight:600;'}, [r.score + '/' + r.total]),
+        el('td', {}, [String(r.correct)]),
+        el('td', {}, [String(r.wrong)]),
+        el('td', {}, [String(r.unattempted)]),
+        el('td', {style:'font-family:var(--font-mono);'}, [fmtTime(r.timeTakenSec)]),
+        el('td', {style:'font-size:12px;color:var(--ink-soft);'}, [new Date(r.submittedAt).toLocaleString()])
+      ]));
+    });
+    card.appendChild(table);
+    return card;
+  }
+
+  loadInitialData();
+})();
+</script>
+</body>
+</html>
